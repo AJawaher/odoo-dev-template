@@ -1,0 +1,30 @@
+[options]
+; Copy to odoo.conf and tweak for your setup. Mounted read-only into the
+; container at /etc/odoo/odoo.conf.
+
+admin_passwd = admin
+db_host = db
+db_port = 5432
+db_user = odoo
+db_password = odoo
+
+addons_path = /mnt/extra-addons,/usr/lib/python3/dist-packages/odoo/addons
+
+; Keep demo data available during dev; disable in production clones.
+without_demo = False
+
+; Logging — bump to debug while developing a specific module.
+log_level = info
+log_handler = :INFO
+
+; Workers = 0 runs Odoo in threaded mode, which is required for tests
+; that use HttpCase to see their own writes. Switch to multi-worker for
+; realistic perf work.
+workers = 0
+
+; Enable hot-reload of Python code and assets. Comma-separated list.
+;   reload     — restart the worker on .py change
+;   qweb       — reload QWeb templates on change
+;   xml        — reload XML data files on change
+;   werkzeug   — werkzeug debugger (only with workers=0)
+dev_mode = reload,qweb,xml

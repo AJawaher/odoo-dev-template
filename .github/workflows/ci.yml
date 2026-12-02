@@ -1,0 +1,143 @@
+# Reusable CI workflow for every portfolio module repo.
+#
+# A module repo calls this via `workflow_call`:
+#
+#   # .github/workflows/ci.yml in a module repo
+#   name: CI
+#   on: [push, pull_request]
+#   jobs:
+#     ci:
+#       uses: AJawaher/odoo-dev-template/.github/workflows/ci.yml@19.0
+#       with:
+#         module: document_expiry_tracker
+#         odoo-version: "19.0"
+#         python-version: "3.10"
+
+name: Odoo module CI
+
+on:
+  workflow_call:
+    inputs:
+      module:
+        description: "Name of the module folder to install and test"
+        required: true
+        type: string
+      odoo-version:
+        description: "Odoo major version, e.g. 19.0 or 20.0"
+        required: false
+        type: string
+        default: "19.0"
+      python-version:
+        description: "Python version matching the Odoo release"
+        required: false
+        type: string
+        default: "3.10"
+
+jobs:
+  test:
+    name: Lint + tests (Odoo ${{ inputs.odoo-version }})
+    runs-on: ubuntu-24.04
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: odoo
+          POSTGRES_PASSWORD: odoo
+          POSTGRES_DB: postgres
+        options: >-
+          --health-cmd "pg_isready -U odoo"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+          -c shared_preload_libraries=pg_stat_statements
+          -c pg_stat_statements.track=all
+        ports:
+          - 5432:5432
+
+    steps:
+      - name: Checkout module repo
+        uses: actions/checkout@v4
+        with:
+          path: module
+
+      - name: Checkout dev template (tooling + Odoo source)
+        uses: actions/checkout@v4
+        with:
+          repository: odoo/odoo
+          ref: ${{ inputs.odoo-version }}
+          path: odoo
+          # Shallow is fine; we only need the source for this version.
+          fetch-depth: 1
+
+      - name: Set up Python ${{ inputs.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ inputs.python-version }}
+          cache: pip
+
+      - name: Install Odoo + test deps
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            postgresql-client \
+            libpq-dev \
+            libldap2-dev \
+            libsasl2-dev \
+            libxml2-dev \
+            libxslt1-dev \
+            libjpeg-dev \
+            libffi-dev
+          pip install --upgrade pip
+          pip install -r odoo/requirements.txt
+          pip install -e odoo
+          pip install coverage ruff pylint-odoo
+
+      - name: Enable pg_stat_statements on test DB
+        env:
+          PGPASSWORD: odoo
+        run: |
+          psql -h localhost -U odoo -d postgres \
+            -c "CREATE EXTENSION IF NOT EXISTS pg_stat_statements;"
+
+      - name: Lint (ruff)
+        working-directory: module
+        run: ruff check .
+
+      - name: Lint (pylint-odoo)
+        working-directory: module
+        run: |
+          if [ -f .pylintrc-odoo ]; then
+            pylint --rcfile=.pylintrc-odoo ${{ inputs.module }} || true
+          fi
+
+      - name: Run Odoo tests with coverage
+        env:
+          PGHOST: localhost
+          PGUSER: odoo
+          PGPASSWORD: odoo
+        run: |
+          createdb -h localhost -U odoo "test_${{ inputs.module }}"
+          psql -h localhost -U odoo -d "test_${{ inputs.module }}" \
+            -c "CREATE EXTENSION IF NOT EXISTS pg_stat_statements;"
+          coverage run \
+            --source="module/${{ inputs.module }}" \
+            --rcfile=module/pyproject.toml \
+            odoo/odoo-bin \
+            --addons-path=odoo/addons,module \
+            -d "test_${{ inputs.module }}" \
+            -i "${{ inputs.module }}" \
+            --test-enable \
+            --test-tags="/${{ inputs.module }}" \
+            --stop-after-init \
+            --log-level=warn \
+            --without-demo=False
+          coverage xml -o module/coverage.xml
+          coverage report --rcfile=module/pyproject.toml
+
+      - name: Upload coverage artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-${{ inputs.module }}-odoo-${{ inputs.odoo-version }}
+          path: module/coverage.xml
+          if-no-files-found: error

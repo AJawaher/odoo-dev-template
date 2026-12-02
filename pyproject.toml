@@ -1,0 +1,46 @@
+# Repo-wide Python tooling config. Each module repo inherits this file.
+
+[tool.ruff]
+# Odoo's own code targets Python 3.10 on 19.0, 3.12 on 20.0.
+target-version = "py310"
+line-length = 100
+extend-exclude = [
+    "__pycache__",
+    "static",
+    ".venv",
+]
+
+[tool.ruff.lint]
+# Keep the rule set tight and Odoo-friendly.
+select = [
+    "E",    # pycodestyle
+    "F",    # pyflakes
+    "W",    # pycodestyle warnings
+    "I",    # isort
+    "UP",   # pyupgrade
+    "B",    # flake8-bugbear
+    "C4",   # comprehensions
+    "SIM",  # simplifications
+]
+ignore = [
+    # Odoo manifests legitimately use a bare dict at module level.
+    "E501",   # handled by the formatter
+]
+
+[tool.ruff.lint.per-file-ignores]
+"__manifest__.py" = ["B018"]
+"**/tests/*" = ["S101"]
+
+[tool.coverage.run]
+branch = true
+omit = [
+    "*/tests/*",
+    "*/__manifest__.py",
+    "*/migrations/*",
+]
+
+[tool.coverage.report]
+precision = 1
+show_missing = true
+skip_empty = true
+fail_under = 85

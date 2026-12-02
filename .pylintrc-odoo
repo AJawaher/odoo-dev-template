@@ -1,0 +1,65 @@
+[MASTER]
+load-plugins=pylint_odoo
+
+[MESSAGES CONTROL]
+# Enable the Odoo-specific checks; disable a few noisy ones.
+disable=all
+enable=
+    anomalous-backslash-in-string,
+    api-one-deprecated,
+    api-one-multi-together,
+    assignment-to-new-keyword,
+    attribute-deprecated,
+    class-camelcase,
+    dangerous-filter-wo-user,
+    dangerous-view-replace-wo-priority,
+    deprecated-data-xml-node,
+    deprecated-openerp-xml-node,
+    duplicate-id-csv,
+    duplicate-xml-fields,
+    duplicate-xml-record-id,
+    external-request-timeout,
+    invalid-commit,
+    manifest-author-string,
+    manifest-deprecated-key,
+    manifest-required-author,
+    manifest-required-key,
+    manifest-version-format,
+    method-compute,
+    method-inverse,
+    method-required-super,
+    method-search,
+    missing-manifest-dependency,
+    missing-readme,
+    missing-return,
+    odoo-addons-relative-import,
+    renamed-field-parameter,
+    resource-not-exist,
+    sql-injection,
+    translation-contains-variable,
+    translation-field,
+    translation-format-interpolation,
+    translation-format-truncated,
+    translation-not-lazy,
+    translation-positional-used,
+    translation-required,
+    translation-too-few-args,
+    translation-too-many-args,
+    translation-unsupported-format,
+    use-vim-comment,
+    website-manifest-key-not-valid-uri,
+    xml-attribute-translatable,
+    xml-deprecated-qweb-directive,
+    xml-deprecated-tree-attribute,
+    xml-duplicate-fields,
+    xml-duplicate-record-id,
+    xml-redundant-module-name,
+    xml-syntax-error
+
+[REPORTS]
+score=no
+
+[ODOOLINT]
+manifest-required-authors=Jawaher Amara
+manifest-required-keys=license,author,website
+manifest-version-regex=(19|20)\.0\.\d+\.\d+\.\d+

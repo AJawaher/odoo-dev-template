@@ -1,0 +1,21 @@
+# Local env + data
+.env
+odoo.conf
+*.pyc
+__pycache__/
+*.egg-info/
+.coverage
+coverage.xml
+htmlcov/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Node (for pre-commit's prettier/eslint)
+node_modules/
